@@ -124,4 +124,42 @@ body:has(dialog[open]){overflow:hidden}
   #feedback{min-height:27px;padding-block:3px}
   #show{width:min(100vw,133.33dvh)}.cinema p,.filmhead span{display:none}.filmhead{position:absolute;z-index:3;right:6px;top:6px;background:#0006;border-radius:50%;padding:0}
 }
+.credit{display:flex;align-items:flex-start;flex-direction:column;gap:5px;text-shadow:0 2px 9px #020914,0 0 22px #020914}
+.credit span{color:#fff0d7;border:0;padding:0;letter-spacing:.19em}
+.credit strong{font-size:clamp(1.75rem,3.1vw,2.8rem);color:#ffda96;letter-spacing:.15em;line-height:1.2}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  .invite{position:relative}
+  .credit{bottom:calc(100% + 22px);left:0}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .invite{position:static}
+  .credit{bottom:20px;left:4vw}
+}
+#roomControls{display:flex;align-items:center;gap:clamp(12px,3.5vw,24px)}
+header.reading{position:fixed;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) 4vw 12px;background:linear-gradient(#091726fa,#0d1c2cf7 76%,transparent)}
+#music{position:relative;color:var(--gold);gap:5px;padding-inline:10px;font: .9rem var(--sans);white-space:nowrap}
+#music::before{content:"";position:absolute;inset:5px 0;border:1px solid #efcd9266;border-radius:22px;background:#efcd920a}
+#music svg{width:18px;height:18px}
+#music[aria-pressed=true] .mute{display:none}
+#music[aria-pressed=false]{color:#dfdede}
+#musicState{font-size:.84rem}
+#readNote{display:none}
+#note{scroll-margin-top:calc(72px + env(safe-area-inset-top))}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  #room{padding-top:calc(80px + env(safe-area-inset-top));gap:28px}
+  #stub{width:min(69vw,315px,max(148px,calc((100svh - 215px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.81)));gap:18px}
+  .cue{white-space:nowrap}
+  #readNote{display:flex;flex-direction:column;gap:5px;padding:10px 0 4px;margin-top:5px;letter-spacing:.07em;font-size:.95rem;color:var(--cream);text-shadow:0 1px 3px #000}
+  #readNote svg{color:var(--gold);height:18px;width:22px}
+  #readNote:hover{color:var(--gold)}
+}
+@media(min-width:761px) and (min-aspect-ratio:4/5) and (min-height:540px){
+  #room .seat{top:max(82px,10svh)}
+}
+@media(max-width:365px){
+  header.reading .brand{font-size:.91rem;letter-spacing:.04em;gap:5px}
+  header.reading .brand svg{width:23px}
+  #roomControls{gap:9px}
+  #music{gap:3px;padding-inline:7px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

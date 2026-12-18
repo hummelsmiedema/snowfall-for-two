@@ -9,6 +9,76 @@
     const n=document.createElement('span');n.dataset.guide=d;document.querySelector('.digits').append(n);return n;
   });
   let passKey, content, posterUrl, movieUrl, movieTask, clock=0, before=false, retriable=false, expire;
+  const music=el('music'), controls=el('roomControls'), header=document.querySelector('header');
+  const AudioEngine=window.AudioContext||window.webkitAudioContext;
+  let player, trackBytes, buffer, source, offset=0, started=0, enabled=false, decoding;
+  function musicState(on){
+    enabled=on;
+    music.setAttribute('aria-pressed',String(on));
+    el('musicState').textContent=on?'开':'关';
+    music.title=(on?'关闭':'播放')+'《并肩听雪》';
+  }
+  function unlockSound(){
+    // Start the audio context during the tap, before asynchronous password verification.
+    if(!AudioEngine)return;
+    try{
+      if(!player||player.state==='closed')player=new AudioEngine();
+      if(player.state!=='running')player.resume().catch(()=>{});
+      const silent=player.createBufferSource();
+      silent.buffer=player.createBuffer(1,1,player.sampleRate);
+      silent.connect(player.destination);
+      silent.start();
+    }catch{}
+  }
+  function pauseMusic(){
+    if(!source)return;
+    offset=(player.currentTime-started+offset)%buffer.duration;
+    source.stop();source.disconnect();source=null;
+  }
+  function scoreData(){
+    if(!trackBytes)trackBytes=bytes('score').catch(()=>{trackBytes=null;return null});
+    return trackBytes;
+  }
+  async function playMusic(){
+    if(!enabled||!passKey||source||screen.open)return;
+    const session=clock, key=passKey, ctx=player;
+    try{
+      if(!ctx)throw Error('audio unavailable');
+      if(!buffer){
+        if(!decoding)decoding=(async()=>{
+          const sealed=await scoreData();
+          if(!sealed)throw Error('audio download');
+          const raw=await openAsset('score',key,sealed);
+          return new Promise((resolve,reject)=>ctx.decodeAudioData(raw,resolve,reject));
+        })();
+        const decoded=await decoding;
+        if(session!==clock)return;
+        buffer=decoded;
+      }
+      if(!enabled||session!==clock||screen.open||source)return;
+      if(ctx.state!=='running')throw Error('tap needed');
+      const gain=ctx.createGain();
+      gain.gain.setValueAtTime(0,ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.64,ctx.currentTime+0.35);
+      gain.connect(ctx.destination);
+      const next=ctx.createBufferSource();
+      next.buffer=buffer;next.loop=true;
+      next.connect(gain);next.onended=()=>gain.disconnect();
+      started=ctx.currentTime;next.start(0,offset);source=next;
+    }catch{
+      if(session!==clock)return;
+      decoding=null;musicState(false);
+      music.title='点击播放《并肩听雪》';
+    }
+  }
+  music.onclick=()=>{
+    musicState(!enabled);
+    if(enabled){unlockSound();playMusic()}else pauseMusic();
+  };
+  el('readNote').onclick=()=>{
+    el('note').focus({preventScroll:true});
+    el('note').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
   function codePreview(){
     clearTimeout(expire);msg.textContent='';
     date.value=date.value.normalize('NFKC').replace(/\D/g,'').slice(0,8);
@@ -70,6 +140,7 @@
     if(submit.disabled)return;
     if(!/^\d{8}$/.test(date.value)){date.focus();msg.textContent='请按年月日输入八位数字。';return}
     if(!window.crypto?.subtle){msg.textContent='请用系统浏览器或电脑浏览器打开。';return}
+    unlockSound();scoreData();
     submit.disabled=true;date.readOnly=true;
     const btn=submit.querySelector('span');btn.textContent='正在检票…';msg.textContent='';
     date.blur();
@@ -87,7 +158,9 @@
       el('words').replaceChildren(...decoded.letter.map(text=>{const p=document.createElement('p');p.textContent=text;return p}));
       date.value='';codePreview();
       el('lobby').hidden=el('why').hidden=true;
-      el('room').hidden=el('exit').hidden=false;
+      el('room').hidden=controls.hidden=false;
+      header.classList.add('reading');
+      musicState(true);playMusic();
       window.scrollTo(0,0);el('stub').focus({preventScroll:true});
       prepare();
     }catch(err){
@@ -104,7 +177,7 @@
     retriable=retry;busy.hidden=true;replay.hidden=false;replay.querySelector('span').textContent=text;
   }
   async function start(){
-    if(!screen.open)screen.showModal();
+    if(!screen.open){pauseMusic();screen.showModal()}
     replay.hidden=true;
     if(!movieUrl){
       status('正在准备放映…');
@@ -123,15 +196,18 @@
   film.onerror=()=>{if(screen.open)button('重新加载影片',true)};
   screen.querySelector('.close').onclick=()=>screen.close();
   screen.onclick=e=>{if(e.target===screen)screen.close()};
-  screen.onclose=()=>{film.pause();el('stub').focus({preventScroll:true})};
+  screen.onclose=()=>{film.pause();el('stub').focus({preventScroll:true});playMusic()};
   function leave(){
+    musicState(false);pauseMusic();offset=0;buffer=decoding=null;
+    if(player){player.close().catch(()=>{});player=null}
+    header.classList.remove('reading');
     clock++;film.pause();film.removeAttribute('src');film.load();
     if(screen.open)screen.close();
     if(movieUrl)URL.revokeObjectURL(movieUrl);
     if(posterUrl)URL.revokeObjectURL(posterUrl);
     el('paper').removeAttribute('src');el('words').replaceChildren();
     movieTask=passKey=posterUrl=movieUrl=content=null;
-    el('room').hidden=el('exit').hidden=true;el('lobby').hidden=el('why').hidden=false;
+    el('room').hidden=controls.hidden=true;el('lobby').hidden=el('why').hidden=false;
     window.scrollTo(0,0);
   }
   el('exit').onclick=leave;

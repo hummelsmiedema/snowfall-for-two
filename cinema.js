@@ -151,6 +151,7 @@
       const decoded=JSON.parse(new TextDecoder().decode(await openAsset('letter',key,octets(card.letter))));
       accepted=true;
       btn.textContent='正在取票…';
+      el('ticketWait').textContent='加载资源较多，请耐心等待';
       const ticket=await openAsset(decoded.ticket,key);
       posterUrl=URL.createObjectURL(new Blob([ticket],{type:'image/png'}));
       el('paper').src=posterUrl;await el('paper').decode();
@@ -171,7 +172,10 @@
         date.value='';codePreview();msg.textContent='日期好像不对，再想想我们在一起的那天。';
         date.readOnly=false;date.focus();
       }
-    }finally{submit.disabled=false;date.readOnly=false;btn.textContent='领取电影票'}
+    }finally{
+      el('ticketWait').textContent='';
+      submit.disabled=false;date.readOnly=false;btn.textContent='领取电影票';
+    }
   });
   function button(text,retry=false){
     retriable=retry;busy.hidden=true;replay.hidden=false;replay.querySelector('span').textContent=text;
